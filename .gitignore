@@ -1,5 +1,5 @@
 # Binary
-whatssend
+/whatssend
 
 # Logs
 *.log
@@ -25,3 +25,5 @@ backup/
 backups/
 restore/
 
+# Local notes
+SESSION.md
