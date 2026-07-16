@@ -1,89 +1,105 @@
 # WhatsSend
 
-WhatsSend is a lightweight Go service that connects to WhatsApp using WhatsMeow and exposes a simple HTTP API for sending messages.
+> Lightweight self-hosted WhatsApp messaging for Home Assistant and automation.
+
+WhatsSend is a lightweight REST API that allows Home Assistant, scripts and other automation platforms to send WhatsApp messages using your own WhatsApp account.
+
+Unlike cloud services or paid APIs, WhatsSend runs entirely on your own hardware, giving you full control over your data while keeping resource usage extremely low.
+
+---
+
+## Why WhatsSend?
+
+- 📱 Uses your own WhatsApp account
+- 🏠 Designed for Home Assistant
+- 🐳 Docker ready
+- ⚡ Lightweight and fast
+- 🔒 Self-hosted
+- 🌐 Simple REST API
+- 🍓 Optimized for Raspberry Pi
+
+---
 
 ## Features
 
-- WhatsApp Web connection (WhatsMeow)
-- Persistent SQLite session
-- QR Code pairing
-- Automatic reconnection
-- Simple web interface
-- REST API
-- Send text messages
+- Send WhatsApp messages through a simple REST API
+- Native Home Assistant integration
+- Lightweight web interface
+- Persistent WhatsApp session
 - Docker support
-- Lightweight and Raspberry Pi friendly
+- Configuration file
+- Very low CPU and memory usage
 
 ---
 
-## API
+## Quick Start
 
-### Send a message
+Clone the repository:
 
-**POST** `/api/send`
-
-Request:
-
-    {
-      "to": "351XXXXXXXXX",
-      "message": "Hello from WhatsSend!"
-    }
-
-Response:
-
-    {
-      "success": true
-    }
-
----
-
-## Development
-
-Build and run:
-
-    ./run.sh
-
----
-
-## Docker
+    git clone git@github.com:lbarreiro/whatssend.git
+    cd whatssend
 
 Build:
 
-    docker compose build
+    go build -o whatssend ./cmd/whatssend
 
 Run:
 
-    docker compose up
+    ./whatssend
+
+Docker image coming soon.
 
 ---
 
-## Project Structure
+## Home Assistant
 
-    cmd/
-    config/
-    data/
-    internal/
-    web/
+Example REST command:
+
+    rest_command:
+      whatssend:
+        url: http://whatssend:8082/api/send
+        method: POST
+        content_type: application/json
+        payload: >
+          {
+            "to": "{{ to }}",
+            "message": "{{ message }}"
+          }
+
+---
+
+## REST API
+
+### POST /api/send
+
+Example request:
+
+    {
+      "to": "351912345678",
+      "message": "Hello from WhatsSend!"
+    }
 
 ---
 
 ## Roadmap
 
-- [x] WhatsApp connection
-- [x] Persistent session
-- [x] QR Code pairing
-- [x] Web interface
-- [x] REST API
-- [x] Send text messages
-- [x] Docker support
-- [ ] Home Assistant integration
-- [ ] Receive messages
-- [ ] Images
-- [ ] Documents
-- [ ] Group messaging
+- Docker Hub image
+- Multi-session support
+- Attachments
+- Authentication
+- Message templates
+- Contacts
+- Group messaging
+
+---
+
+## Contributing
+
+Contributions, ideas and bug reports are always welcome.
 
 ---
 
 ## License
 
-MIT
+MIT License
+
