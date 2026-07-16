@@ -1,0 +1,17 @@
+services:
+  whatssend:
+    image: lbarreiro/whatssend:latest
+    container_name: whatssend
+
+    build: .
+
+    restart: unless-stopped
+
+    ports:
+      - "8082:8082"
+
+    volumes:
+      - ./data:/app/data
+
+    labels:
+      - dock.url=http://192.168.7.36:8082
