@@ -5,14 +5,16 @@ import (
 	"fmt"
 
 	"go.mau.fi/whatsmeow"
-	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/proto/waE2E"
-	"google.golang.org/protobuf/proto"
-	"go.mau.fi/whatsmeow/types/events"
 	"go.mau.fi/whatsmeow/store/sqlstore"
+	"go.mau.fi/whatsmeow/types"
+	"go.mau.fi/whatsmeow/types/events"
+	"google.golang.org/protobuf/proto"
 
 	_ "modernc.org/sqlite"
 )
+
+const sessionDB = "file:data/session.db?_pragma=foreign_keys(1)"
 
 type Client struct {
 	client *whatsmeow.Client
@@ -24,7 +26,7 @@ func New() (*Client, error) {
 	container, err := sqlstore.New(
 		ctx,
 		"sqlite",
-		"file:data/session.db?_pragma=foreign_keys(1)",
+		sessionDB,
 		nil,
 	)
 	if err != nil {
@@ -77,7 +79,6 @@ func (c *Client) Connect() error {
 
 	return c.client.Connect()
 }
-
 
 func (c *Client) SendText(to, text string) error {
 	jid := types.NewJID(to, types.DefaultUserServer)

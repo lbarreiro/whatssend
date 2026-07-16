@@ -11,6 +11,7 @@ COPY . .
 
 RUN CGO_ENABLED=1 GOOS=linux go build -o /whatssend ./cmd/whatssend
 
+
 FROM alpine:3.22
 
 RUN apk add --no-cache ca-certificates sqlite
@@ -18,7 +19,6 @@ RUN apk add --no-cache ca-certificates sqlite
 WORKDIR /app
 
 COPY --from=builder /whatssend /app/whatssend
-COPY config /app/config
 COPY web /app/web
 
 RUN mkdir -p /app/data

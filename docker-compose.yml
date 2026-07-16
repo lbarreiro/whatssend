@@ -1,9 +1,7 @@
 services:
   whatssend:
-    image: lbarreiro/whatssend:latest
+    image: lbarreiro71/whatssend:latest
     container_name: whatssend
-
-    build: .
 
     restart: unless-stopped
 
@@ -12,6 +10,9 @@ services:
 
     volumes:
       - ./data:/app/data
+
+    environment:
+      TZ: Europe/Lisbon
 
     labels:
       - dock.url=http://192.168.7.36:8082

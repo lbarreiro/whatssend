@@ -14,8 +14,8 @@ type App struct {
 	wa     *whatsapp.Client
 }
 
-func New(configPath string) (*App, error) {
-	cfg, err := config.Load(configPath)
+func New() (*App, error) {
+	cfg, err := config.Load()
 	if err != nil {
 		return nil, err
 	}

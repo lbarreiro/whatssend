@@ -7,12 +7,12 @@ import (
 )
 
 func main() {
-	a, err := app.New("config/config.yaml")
+	log.Println("Starting WhatsSend...")
+
+	a, err := app.New()
 	if err != nil {
 		log.Fatal(err)
 	}
-
-	log.Println("Starting WhatsSend...")
 
 	if err := a.Run(); err != nil {
 		log.Fatal(err)
