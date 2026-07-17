@@ -41,11 +41,10 @@ func New() (*Client, error) {
 	c := whatsmeow.NewClient(device, nil)
 
 	c.AddEventHandler(func(evt any) {
-		fmt.Printf("EVENT: %T\n", evt)
-
 		switch evt.(type) {
 
 		case *events.Connected:
+			fmt.Println("WhatsApp connected")
 			CurrentState.Connected = true
 			CurrentState.QR = ""
 			if c.Store.ID != nil {
@@ -53,6 +52,7 @@ func New() (*Client, error) {
 			}
 
 		case *events.Disconnected:
+			fmt.Println("WhatsApp disconnected")
 			CurrentState.Connected = false
 		}
 	})
@@ -81,9 +81,11 @@ func (c *Client) Connect() error {
 }
 
 func (c *Client) SendText(to, text string) error {
+	fmt.Printf("Sending WhatsApp to %s\n", to)
+
 	jid := types.NewJID(to, types.DefaultUserServer)
 
-	_, err := c.client.SendMessage(
+	resp, err := c.client.SendMessage(
 		context.Background(),
 		jid,
 		&waE2E.Message{
@@ -91,5 +93,12 @@ func (c *Client) SendText(to, text string) error {
 		},
 	)
 
-	return err
+	if err != nil {
+		fmt.Printf("Failed to send to %s: %v\n", to, err)
+		return err
+	}
+
+	fmt.Printf("Message sent to %s (id=%s)\n", to, resp.ID)
+
+	return nil
 }
