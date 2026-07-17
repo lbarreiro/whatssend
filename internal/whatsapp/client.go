@@ -3,6 +3,7 @@ package whatsapp
 import (
 	"context"
 	"fmt"
+	"log"
 
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waE2E"
@@ -44,7 +45,7 @@ func New() (*Client, error) {
 		switch evt.(type) {
 
 		case *events.Connected:
-			fmt.Println("WhatsApp connected")
+			log.Println("WhatsApp connected")
 			CurrentState.Connected = true
 			CurrentState.QR = ""
 			if c.Store.ID != nil {
@@ -52,7 +53,7 @@ func New() (*Client, error) {
 			}
 
 		case *events.Disconnected:
-			fmt.Println("WhatsApp disconnected")
+			log.Println("WhatsApp disconnected")
 			CurrentState.Connected = false
 		}
 	})
@@ -81,7 +82,7 @@ func (c *Client) Connect() error {
 }
 
 func (c *Client) SendText(to, text string) error {
-	fmt.Printf("Sending WhatsApp to %s\n", to)
+	log.Printf("Sending WhatsApp to %s", to)
 
 	jid := types.NewJID(to, types.DefaultUserServer)
 
@@ -94,11 +95,11 @@ func (c *Client) SendText(to, text string) error {
 	)
 
 	if err != nil {
-		fmt.Printf("Failed to send to %s: %v\n", to, err)
+		log.Printf("Failed to send to %s: %v", to, err)
 		return err
 	}
 
-	fmt.Printf("Message sent to %s (id=%s)\n", to, resp.ID)
+	log.Printf("Message sent to %s (id=%s)", to, resp.ID)
 
 	return nil
 }
