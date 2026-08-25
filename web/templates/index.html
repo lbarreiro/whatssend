@@ -19,11 +19,29 @@
     {{else}}
         <p>QR Code not available.</p>
     {{end}}
-
-    <form method="POST" action="/reset" onsubmit="return confirm('This will remove the current WhatsApp session and generate a new QR code. Continue?');">
-        <button type="submit">Apagar sessão e gerar novo QR</button>
-    </form>
 {{end}}
+
+<form method="POST" action="/reset" onsubmit="return confirmReset(this);">
+    <button type="submit">Apagar sessão e gerar novo QR</button>
+</form>
+
+<script>
+function confirmReset(form) {
+    const confirmed = confirm('Isto vai apagar a sessão atual do WhatsApp e gerar um novo QR Code. Continuar?');
+    if (confirmed) {
+        sessionStorage.setItem('whatsapp-resetting', '1');
+    }
+    return confirmed;
+}
+
+if (sessionStorage.getItem('whatsapp-resetting') === '1') {
+    if (document.querySelector('img[src="/qr"]')) {
+        sessionStorage.removeItem('whatsapp-resetting');
+    } else {
+        setTimeout(() => location.reload(), 1000);
+    }
+}
+</script>
 
 </body>
 </html>
