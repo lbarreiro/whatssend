@@ -27,7 +27,8 @@ func New(wa *whatsapp.Client) *Server {
 
 	mux.HandleFunc("/", s.index)
 	mux.HandleFunc("/qr", s.qr)
-        mux.HandleFunc("/api/send", s.send)
+	mux.HandleFunc("/reset", s.reset)
+	mux.HandleFunc("/api/send", s.send)
 
 	return s
 }
@@ -52,49 +53,62 @@ func (s *Server) qr(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(png)
 }
 
+func (s *Server) reset(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	if err := s.wa.ResetSession(); err != nil {
+		http.Error(w, "failed to reset WhatsApp session: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
 func (s *Server) ListenAndServe(addr string) error {
 	return http.ListenAndServe(addr, s.mux)
 }
 
-
 type sendRequest struct {
-        To      string `json:"to"`
-        Message string `json:"message"`
+	To      string `json:"to"`
+	Message string `json:"message"`
 }
 
 func (s *Server) send(w http.ResponseWriter, r *http.Request) {
-        var req sendRequest
+	var req sendRequest
 
-        if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-                http.Error(w, err.Error(), http.StatusBadRequest)
-                return
-        }
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 
-        if req.To == "" {
-                http.Error(w, "missing field: to", http.StatusBadRequest)
-                return
-        }
+	if req.To == "" {
+		http.Error(w, "missing field: to", http.StatusBadRequest)
+		return
+	}
 
-        if req.Message == "" {
-                http.Error(w, "missing field: message", http.StatusBadRequest)
-                return
-        }
+	if req.Message == "" {
+		http.Error(w, "missing field: message", http.StatusBadRequest)
+		return
+	}
 
-        err := s.wa.SendText(req.To, req.Message)
+	err := s.wa.SendText(req.To, req.Message)
 
-        w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Type", "application/json")
 
-        if err != nil {
-                w.WriteHeader(http.StatusInternalServerError)
-                json.NewEncoder(w).Encode(map[string]any{
-                        "success": false,
-                        "error": err.Error(),
-                })
-                return
-        }
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]any{
+			"success": false,
+			"error":   err.Error(),
+		})
+		return
+	}
 
-        w.WriteHeader(http.StatusOK)
-        json.NewEncoder(w).Encode(map[string]any{
-                        "success": true,
-        })
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]any{
+		"success": true,
+	})
 }
