@@ -2,8 +2,10 @@ package whatsapp
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
+	"os"
 	"sync"
 
 	"go.mau.fi/whatsmeow"
@@ -17,6 +19,8 @@ import (
 )
 
 const sessionDB = "file:data/session.db?_pragma=foreign_keys(1)"
+
+const sessionDBPath = "data/session.db"
 
 type Client struct {
 	client    *whatsmeow.Client
@@ -39,6 +43,7 @@ func New() (*Client, error) {
 
 	device, err := container.GetFirstDevice(ctx)
 	if err != nil {
+		_ = container.Close()
 		return nil, err
 	}
 
@@ -105,25 +110,54 @@ func (c *Client) Connect() error {
 }
 
 // ResetSession removes the current local WhatsApp session and starts a new pairing flow.
-// It deliberately creates a new whatsmeow client after deleting the old device store so
-// re-pairing is safe even after a server-side logout.
+// If the SQLite database itself is corrupted, the database files are removed and a
+// completely new whatsmeow store is created before starting the pairing flow.
 func (c *Client) ResetSession() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
 	c.client.Disconnect()
 
+	// First try the normal whatsmeow device deletion path.
 	if c.client.Store.ID != nil {
 		if err := c.client.Store.Delete(context.Background()); err != nil {
-			return err
+			log.Printf("Failed to delete WhatsApp device from store: %v; recreating database", err)
 		}
 	}
 
-	device, err := c.container.GetFirstDevice(context.Background())
+	// Close the existing database before removing it. This also handles corrupted
+	// SQLite databases, where Store.Delete() can fail with "database disk image is malformed".
+	if err := c.container.Close(); err != nil {
+		return fmt.Errorf("failed to close WhatsApp session database: %w", err)
+	}
+
+	for _, path := range []string{
+		sessionDBPath,
+		sessionDBPath + "-wal",
+		sessionDBPath + "-shm",
+	} {
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("failed to remove WhatsApp session file %s: %w", path, err)
+		}
+	}
+
+	container, err := sqlstore.New(
+		context.Background(),
+		"sqlite",
+		sessionDB,
+		nil,
+	)
 	if err != nil {
+		return fmt.Errorf("failed to create new WhatsApp session database: %w", err)
+	}
+
+	device, err := container.GetFirstDevice(context.Background())
+	if err != nil {
+		_ = container.Close()
 		return err
 	}
 
+	c.container = container
 	c.client = whatsmeow.NewClient(device, nil)
 	c.addEventHandlers()
 
