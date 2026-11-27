@@ -135,7 +135,7 @@ Every Monday at 04:23 UTC, GitHub Actions checks for Go dependency updates (incl
 
 The Docker Publish workflow can also be started manually from the Actions tab. Pushes to main and version tags continue to trigger Docker builds. GitHub Releases and the manual Build Binaries workflow provide standalone binaries.
 
-Maintenance results (success, failure or no changes) are sent to the maintainer's ntfy topic at https://ntfy.lbarreiro.net/diun. Notification delivery requires the endpoint to accept requests from GitHub Actions. Failed builds do not publish a new image. A successful build does not guarantee live WhatsApp pairing.
+Maintenance results are available in the GitHub Actions tab. Enable GitHub Actions notifications for failed workflows in your GitHub notification settings to receive failure alerts. Failed builds do not publish a new image. A successful build does not guarantee live WhatsApp pairing.
 
 To update an existing Docker installation manually:
 
