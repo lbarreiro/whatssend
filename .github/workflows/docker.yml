@@ -92,22 +92,3 @@ jobs:
           done
           exit 1
 
-      - name: Notify ntfy
-        if: always()
-        continue-on-error: true
-        env:
-          RESULT: ${{ job.status }}
-          CHANGED: ${{ steps.deps.outputs.changed }}
-          EVENT: ${{ github.event_name }}
-        run: |
-          if [ "$RESULT" != success ]; then
-            MESSAGE="WhatsSend: dependency update or Docker publication failed."
-          elif [ "$EVENT" = schedule ] && [ "$CHANGED" = false ]; then
-            MESSAGE="WhatsSend: weekly check completed; no dependency updates."
-          else
-            MESSAGE="WhatsSend: Docker image published successfully."
-          fi
-          curl --fail-with-body --retry 3 --max-time 30 \
-            -H "Title: WhatsSend - $RESULT" \
-            -H "Click: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
-            -d "$MESSAGE" https://ntfy.lbarreiro.net/diun
