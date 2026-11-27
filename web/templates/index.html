@@ -29,14 +29,20 @@
 function confirmReset(form) {
     const confirmed = confirm('Isto vai apagar a sessão atual do WhatsApp e gerar um novo QR Code. Continuar?');
     if (confirmed) {
-        sessionStorage.setItem('whatsapp-resetting', '1');
+        sessionStorage.setItem('whatsapp-resetting', String(Date.now()));
     }
     return confirmed;
 }
 
-if (sessionStorage.getItem('whatsapp-resetting') === '1') {
+const started = Number(sessionStorage.getItem('whatsapp-resetting'));
+if (started) {
     if (document.querySelector('img[src="/qr"]')) {
         sessionStorage.removeItem('whatsapp-resetting');
+    } else if (Date.now() - started >= 60000) {
+        sessionStorage.removeItem('whatsapp-resetting');
+        const message = document.createElement('p');
+        message.textContent = 'Não foi possível obter o QR em 60 segundos. Consulte os logs do WhatsSend.';
+        document.body.appendChild(message);
     } else {
         setTimeout(() => location.reload(), 1000);
     }
