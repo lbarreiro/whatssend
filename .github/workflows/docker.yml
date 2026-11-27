@@ -1,19 +1,46 @@
 name: Docker Publish
 
 on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
   push:
     branches:
       - main
     tags:
       - 'v*'
 
+concurrency:
+  group: docker-publish
+  cancel-in-progress: false
+
 jobs:
   docker:
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+
+      - name: Update dependencies
+        if: github.ref == 'refs/heads/main'
+        id: deps
+        run: |
+          go get -u ./...
+          go mod tidy
+          go test ./...
+          if git diff --quiet -- go.mod go.sum; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -37,6 +64,7 @@ jobs:
             type=ref,event=tag
 
       - name: Build and Push
+        if: github.event_name != 'schedule' || steps.deps.outputs.changed == 'true'
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -44,3 +72,31 @@ jobs:
           platforms: linux/amd64,linux/arm64
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Save validated dependency updates
+        if: github.ref == 'refs/heads/main' && steps.deps.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add go.mod go.sum
+          git commit -m "chore: update Go dependencies"
+          git push origin HEAD:main
+
+      - name: Notify ntfy
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+          CHANGED: ${{ steps.deps.outputs.changed }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$RESULT" != success ]; then
+            MESSAGE="WhatsSend: dependency update or Docker publication failed."
+          elif [ "$EVENT" = schedule ] && [ "$CHANGED" = false ]; then
+            MESSAGE="WhatsSend: weekly check completed; no dependency updates."
+          else
+            MESSAGE="WhatsSend: Docker image published successfully."
+          fi
+          curl --fail-with-body --retry 3 --max-time 30 \
+            -H "Title: WhatsSend - $RESULT" \
+            -H "Click: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            -d "$MESSAGE" https://ntfy.lbarreiro.net/diun
