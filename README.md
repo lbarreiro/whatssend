@@ -127,6 +127,36 @@ Keep this folder to preserve your WhatsApp session.
 
 ---
 
+# Updates and maintenance
+
+Docker images are available for Linux amd64 and arm64. The `latest` tag tracks the main branch; versioned tags are published for GitHub releases.
+
+Every Monday at 04:23 UTC, GitHub Actions checks for Go dependency updates (including Whatsmeow), updates the module files, runs Go tests and, if dependencies changed, builds and publishes both Docker architectures. Validated dependency changes are committed back to main. The Dockerfile uses the versions recorded in go.mod and go.sum rather than independently selecting the latest library.
+
+The Docker Publish workflow can also be started manually from the Actions tab. Pushes to main and version tags continue to trigger Docker builds. GitHub Releases and the manual Build Binaries workflow provide standalone binaries.
+
+Maintenance results (success, failure or no changes) are sent to the maintainer's ntfy topic at https://ntfy.lbarreiro.net/diun. Notification delivery requires the endpoint to accept requests from GitHub Actions. Failed builds do not publish a new image. A successful build does not guarantee live WhatsApp pairing.
+
+To update an existing Docker installation manually:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+Keep the persistent data directory. The workflow does not restart your local container.
+
+# Troubleshooting
+
+- If the session is disconnected, open the web interface and use **Apagar sessão e gerar novo QR** to reset the local session and pair again. This removes the existing local session.
+- If no QR appears within 60 seconds, automatic page refresh stops and a warning is displayed.
+- If logs show `err-client-outdated`, update to the latest successfully published Docker image. WhatsApp protocol changes may require additional code fixes.
+- Inspect container logs with `docker compose logs --tail=100 whatssend`.
+- Back up the data directory securely; it contains sensitive session credentials.
+- Do not expose the API or session-reset interface directly to the public internet without access controls.
+
+---
+
 # Source Code
 
 https://github.com/lbarreiro/whatssend
