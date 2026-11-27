@@ -9,7 +9,7 @@ RUN go mod download
 
 COPY . .
 
-RUN go get go.mau.fi/whatsmeow@latest && go mod tidy && go test ./...
+RUN go test ./...
 
 RUN CGO_ENABLED=1 GOOS=linux go build -o /whatssend ./cmd/whatssend
 
